@@ -1,0 +1,41 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// A roommate in the household
+model Person {
+  id          Int          @id @default(autoincrement())
+  name        String
+  createdAt   DateTime     @default(now())
+  assignments Assignment[]
+}
+
+// A chore that rotates between people
+model Chore {
+  id          Int          @id @default(autoincrement())
+  name        String
+  createdAt   DateTime     @default(now())
+  assignments Assignment[]
+}
+
+// "This person does this chore this week."
+// One person has many assignments, one chore has many assignments.
+model Assignment {
+  id        Int       @id @default(autoincrement())
+  weekStart DateTime  @db.Date // the Monday the week starts on
+  done      Boolean   @default(false)
+  doneAt    DateTime? // filled in when it's marked done (for the scoreboard)
+
+  person   Person @relation(fields: [personId], references: [id], onDelete: Cascade)
+  personId Int
+  chore    Chore  @relation(fields: [choreId], references: [id], onDelete: Cascade)
+  choreId  Int
+
+  // a chore can only be assigned once per week
+  @@unique([choreId, weekStart])
+}

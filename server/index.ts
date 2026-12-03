@@ -1,0 +1,150 @@
+import express from "express";
+import { prisma } from "./lib/prisma";
+
+const app = express();
+app.use(express.json());
+const PORT = 3001;
+
+// ---------- PEOPLE ----------
+
+app.get("/api/people", async (req, res) => {
+  const people = await prisma.person.findMany({ orderBy: { name: "asc" } });
+  res.json(people);
+});
+
+// one person + their chores (for the "page per roommate")
+app.get("/api/people/:id", async (req, res) => {
+  const person = await prisma.person.findUnique({
+    where: { id: Number(req.params.id) },
+    include: {
+      assignments: { include: { chore: true }, orderBy: { weekStart: "desc" } },
+    },
+  });
+  if (!person) {
+    res.status(404).json({ error: "person not found" });
+    return;
+  }
+  res.json(person);
+});
+
+app.post("/api/people", async (req, res) => {
+  const { name } = req.body;
+  if (!name) {
+    res.status(400).json({ error: "name is required" });
+    return;
+  }
+  const person = await prisma.person.create({ data: { name } });
+  res.status(201).json(person);
+});
+
+app.patch("/api/people/:id", async (req, res) => {
+  const { name } = req.body;
+  const person = await prisma.person.update({
+    where: { id: Number(req.params.id) },
+    data: { name },
+  });
+  res.json(person);
+});
+
+app.delete("/api/people/:id", async (req, res) => {
+  await prisma.person.delete({ where: { id: Number(req.params.id) } });
+  res.status(204).end();
+});
+
+// ---------- CHORES ----------
+
+app.get("/api/chores", async (req, res) => {
+  const chores = await prisma.chore.findMany({ orderBy: { name: "asc" } });
+  res.json(chores);
+});
+
+app.post("/api/chores", async (req, res) => {
+  const { name } = req.body;
+  if (!name) {
+    res.status(400).json({ error: "name is required" });
+    return;
+  }
+  const chore = await prisma.chore.create({ data: { name } });
+  res.status(201).json(chore);
+});
+
+app.patch("/api/chores/:id", async (req, res) => {
+  const { name } = req.body;
+  const chore = await prisma.chore.update({
+    where: { id: Number(req.params.id) },
+    data: { name },
+  });
+  res.json(chore);
+});
+
+app.delete("/api/chores/:id", async (req, res) => {
+  await prisma.chore.delete({ where: { id: Number(req.params.id) } });
+  res.status(204).end();
+});
+
+// ---------- ASSIGNMENTS ----------
+
+// all assignments, or just one week: /api/assignments?week=2026-11-30
+app.get("/api/assignments", async (req, res) => {
+  const { week } = req.query;
+  const assignments = await prisma.assignment.findMany({
+    where: week ? { weekStart: new Date(String(week)) } : {},
+    include: { person: true, chore: true },
+    orderBy: [{ weekStart: "desc" }, { id: "asc" }],
+  });
+  res.json(assignments);
+});
+
+app.post("/api/assignments", async (req, res) => {
+  const { personId, choreId, weekStart } = req.body;
+  if (!personId || !choreId || !weekStart) {
+    res.status(400).json({ error: "personId, choreId and weekStart are required" });
+    return;
+  }
+  const assignment = await prisma.assignment.create({
+    data: {
+      personId: Number(personId),
+      choreId: Number(choreId),
+      weekStart: new Date(weekStart),
+    },
+    include: { person: true, chore: true },
+  });
+  res.status(201).json(assignment);
+});
+
+// mark done / not done
+app.patch("/api/assignments/:id", async (req, res) => {
+  const { done } = req.body;
+  const assignment = await prisma.assignment.update({
+    where: { id: Number(req.params.id) },
+    data: { done, doneAt: done ? new Date() : null },
+    include: { person: true, chore: true },
+  });
+  res.json(assignment);
+});
+
+app.delete("/api/assignments/:id", async (req, res) => {
+  await prisma.assignment.delete({ where: { id: Number(req.params.id) } });
+  res.status(204).end();
+});
+
+// ---------- ERRORS ----------
+// turns Prisma errors into readable JSON instead of crashing
+app.use((err: any, req: express.Request, res: express.Response, next: express.NextFunction) => {
+  if (err.code === "P2025") {
+    res.status(404).json({ error: "not found" });
+    return;
+  }
+  if (err.code === "P2002") {
+    res.status(409).json({ error: "that chore is already assigned this week" });
+    return;
+  }
+  if (err.code === "P2003") {
+    res.status(400).json({ error: "that person or chore doesn't exist" });
+    return;
+  }
+  console.error(err);
+  res.status(500).json({ error: "something went wrong" });
+});
+
+app.listen(PORT, () => console.log(`API running on http://localhost:${PORT}`));
