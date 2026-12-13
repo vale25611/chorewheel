@@ -210,6 +210,23 @@ app.post("/api/rotate", async (req, res) => {
   res.status(201).json(assignments);
 });
 
+// ---------- SCOREBOARD ----------
+
+// each roommate with how many chores they finished out of how many they had, across all weeks
+app.get("/api/scoreboard", async (req, res) => {
+  const people = await prisma.person.findMany({
+    include: { assignments: { select: { done: true } } },
+  });
+  const scores = people.map((person) => ({
+    id: person.id,
+    name: person.name,
+    done: person.assignments.filter((a) => a.done).length,
+    total: person.assignments.length,
+  }));
+  scores.sort((a, b) => b.done - a.done || a.name.localeCompare(b.name));
+  res.json(scores);
+});
+
 // ---------- ERRORS ----------
 // turns Prisma errors into readable JSON instead of crashing
 app.use((err: any, req: express.Request, res: express.Response, next: express.NextFunction) => {

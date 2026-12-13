@@ -199,3 +199,74 @@ button.delete {
   color: var(--navy);
   background: var(--orange);
 }
+
+.scoreboard {
+  list-style: none;
+  padding: 0;
+}
+
+.scoreboard li {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.9rem 1rem;
+  margin-bottom: 0.6rem;
+  background: #fff;
+  border: 1px solid var(--sand);
+  border-radius: 10px;
+}
+
+.scoreboard .rank {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2.2rem;
+  height: 2.2rem;
+  border-radius: 50%;
+  font-weight: 800;
+  color: #fff;
+  background: var(--navy);
+}
+
+.scoreboard li.leader {
+  border-color: var(--orange);
+  border-width: 2px;
+}
+
+.scoreboard li.leader .rank {
+  color: var(--navy);
+  background: var(--orange);
+}
+
+.score-info {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.score-info a {
+  font-weight: 700;
+}
+
+.bar {
+  height: 8px;
+  background: var(--cream);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.bar-fill {
+  height: 100%;
+  background: var(--teal);
+}
+
+.score {
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.score strong {
+  font-size: 1.2rem;
+  color: var(--navy);
+}

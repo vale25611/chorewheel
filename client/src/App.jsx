@@ -3,6 +3,7 @@ import WeeklyBoard from "./pages/WeeklyBoard";
 import ChoreList from "./pages/ChoreList";
 import People from "./pages/People";
 import PersonPage from "./pages/PersonPage";
+import Scoreboard from "./pages/Scoreboard";
 
 export default function App() {
   return (
@@ -17,6 +18,7 @@ export default function App() {
           </NavLink>
           <NavLink to="/chores">Chores</NavLink>
           <NavLink to="/people">Roommates</NavLink>
+          <NavLink to="/scoreboard">Scoreboard</NavLink>
         </nav>
       </header>
 
@@ -26,6 +28,7 @@ export default function App() {
           <Route path="/chores" element={<ChoreList />} />
           <Route path="/people" element={<People />} />
           <Route path="/people/:id" element={<PersonPage />} />
+          <Route path="/scoreboard" element={<Scoreboard />} />
           <Route path="*" element={<p>Page not found.</p>} />
         </Routes>
       </main>

@@ -37,3 +37,6 @@ export const deleteAssignment = (id) => api.delete(`/assignments/${id}`);
 // ---------- rotation (the wheel) ----------
 export const rotateWeek = (weekStart) =>
   api.post("/rotate", { weekStart }).then((res) => res.data);
+
+// ---------- scoreboard ----------
+export const getScoreboard = () => api.get("/scoreboard").then((res) => res.data);
