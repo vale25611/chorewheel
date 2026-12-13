@@ -5,6 +5,21 @@ const app = express();
 app.use(express.json());
 const PORT = 3001;
 
+// ---------- WEEKS ----------
+// A week is saved as the plain date of its Monday, e.g. "2026-12-07".
+// We read "YYYY-MM-DD" as midnight UTC so the server's time zone can never
+// shift it to the day before, and we reject anything that isn't a Monday.
+function parseWeekStart(value: unknown): Date | null {
+  if (typeof value !== "string") return null;
+  const date = new Date(`${value}T00:00:00Z`);
+  if (isNaN(date.getTime())) return null;
+  if (date.toISOString().slice(0, 10) !== value) return null; // e.g. 2026-02-31
+  if (date.getUTCDay() !== 1) return null; // 1 = Monday
+  return date;
+}
+
+const WEEK_ERROR = "weekStart must be a Monday written as YYYY-MM-DD";
+
 // ---------- PEOPLE ----------
 
 app.get("/api/people", async (req, res) => {
@@ -87,8 +102,13 @@ app.delete("/api/chores/:id", async (req, res) => {
 // all assignments, or just one week: /api/assignments?week=2026-11-30
 app.get("/api/assignments", async (req, res) => {
   const { week } = req.query;
+  const weekStart = week ? parseWeekStart(week) : null;
+  if (week && !weekStart) {
+    res.status(400).json({ error: WEEK_ERROR });
+    return;
+  }
   const assignments = await prisma.assignment.findMany({
-    where: week ? { weekStart: new Date(String(week)) } : {},
+    where: weekStart ? { weekStart } : {},
     include: { person: true, chore: true },
     orderBy: [{ weekStart: "desc" }, { id: "asc" }],
   });
@@ -101,11 +121,16 @@ app.post("/api/assignments", async (req, res) => {
     res.status(400).json({ error: "personId, choreId and weekStart are required" });
     return;
   }
+  const week = parseWeekStart(weekStart);
+  if (!week) {
+    res.status(400).json({ error: WEEK_ERROR });
+    return;
+  }
   const assignment = await prisma.assignment.create({
     data: {
       personId: Number(personId),
       choreId: Number(choreId),
-      weekStart: new Date(weekStart),
+      weekStart: week,
     },
     include: { person: true, chore: true },
   });
