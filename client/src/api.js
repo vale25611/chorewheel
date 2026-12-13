@@ -33,3 +33,7 @@ export const createAssignment = (data) =>
 export const updateAssignment = (id, data) =>
   api.patch(`/assignments/${id}`, data).then((res) => res.data);
 export const deleteAssignment = (id) => api.delete(`/assignments/${id}`);
+
+// ---------- rotation (the wheel) ----------
+export const rotateWeek = (weekStart) =>
+  api.post("/rotate", { weekStart }).then((res) => res.data);

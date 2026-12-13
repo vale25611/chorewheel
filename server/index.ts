@@ -153,6 +153,63 @@ app.delete("/api/assignments/:id", async (req, res) => {
   res.status(204).end();
 });
 
+// ---------- ROTATION (the wheel) ----------
+
+// Make a week's assignments from the most recent earlier week:
+// each chore moves to the next roommate (people sorted by id, wrapping around).
+// Chores nobody had last week are spread round-robin across roommates.
+app.post("/api/rotate", async (req, res) => {
+  const weekStart = parseWeekStart(req.body.weekStart);
+  if (!weekStart) {
+    res.status(400).json({ error: WEEK_ERROR });
+    return;
+  }
+
+  const people = await prisma.person.findMany({ orderBy: { id: "asc" } });
+  const chores = await prisma.chore.findMany({ orderBy: { id: "asc" } });
+  if (people.length === 0 || chores.length === 0) {
+    res.status(400).json({ error: "add at least one roommate and one chore first" });
+    return;
+  }
+
+  const alreadyAssigned = await prisma.assignment.count({ where: { weekStart } });
+  if (alreadyAssigned > 0) {
+    res.status(409).json({ error: "this week already has assignments" });
+    return;
+  }
+
+  // the most recent week before this one that has any assignments
+  const lastWeek = await prisma.assignment.findFirst({
+    where: { weekStart: { lt: weekStart } },
+    orderBy: { weekStart: "desc" },
+  });
+  const previous = lastWeek
+    ? await prisma.assignment.findMany({ where: { weekStart: lastWeek.weekStart } })
+    : [];
+
+  let nextNew = 0; // round-robin counter for chores that weren't assigned last week
+  const plan = chores.map((chore) => {
+    const before = previous.find((a) => a.choreId === chore.id);
+    let person;
+    if (before) {
+      const index = people.findIndex((p) => p.id === before.personId);
+      person = people[(index + 1) % people.length];
+    } else {
+      person = people[nextNew % people.length];
+      nextNew++;
+    }
+    return { personId: person.id, choreId: chore.id, weekStart };
+  });
+
+  // all of the week's assignments are saved together, or none are
+  const assignments = await prisma.$transaction(
+    plan.map((data) =>
+      prisma.assignment.create({ data, include: { person: true, chore: true } })
+    )
+  );
+  res.status(201).json(assignments);
+});
+
 // ---------- ERRORS ----------
 // turns Prisma errors into readable JSON instead of crashing
 app.use((err: any, req: express.Request, res: express.Response, next: express.NextFunction) => {

@@ -177,3 +177,25 @@ button.delete {
   text-decoration: line-through;
   color: var(--muted);
 }
+
+.spin {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.25rem;
+  margin-bottom: 1rem;
+  color: #fff;
+  background: var(--navy);
+  border-radius: 12px;
+}
+
+.spin p {
+  margin: 0;
+}
+
+.spin button {
+  color: var(--navy);
+  background: var(--orange);
+}

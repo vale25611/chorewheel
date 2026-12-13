@@ -7,6 +7,7 @@ import {
   createAssignment,
   updateAssignment,
   deleteAssignment,
+  rotateWeek,
 } from "../api";
 import { getWeekStart } from "../week";
 
@@ -18,6 +19,7 @@ export default function WeeklyBoard() {
   const [personId, setPersonId] = useState("");
   const [choreId, setChoreId] = useState("");
   const [error, setError] = useState("");
+  const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
     Promise.all([getAssignments(week), getPeople(), getChores()])
@@ -25,6 +27,7 @@ export default function WeeklyBoard() {
         setAssignments(a);
         setPeople(p);
         setChores(c);
+        setLoaded(true);
       })
       .catch((err) => setError(err.message));
   }, [week]);
@@ -35,6 +38,16 @@ export default function WeeklyBoard() {
       const assignment = await createAssignment({ personId, choreId, weekStart: week });
       setAssignments([...assignments, assignment]);
       setChoreId("");
+      setError("");
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
+  async function handleSpin() {
+    try {
+      const created = await rotateWeek(week);
+      setAssignments(created);
       setError("");
     } catch (err) {
       setError(err.message);
@@ -89,10 +102,17 @@ export default function WeeklyBoard() {
 
       {error && <p className="error">{error}</p>}
 
+      {loaded && assignments.length === 0 && (
+        <div className="spin">
+          <p>Nothing assigned yet this week. Spin the wheel to rotate last week's chores.</p>
+          <button onClick={handleSpin}>Spin the wheel</button>
+        </div>
+      )}
+
       {assignments.length === 0 ? (
         <p>
-          Nothing assigned this week. Add some <Link to="/people">roommates</Link> and{" "}
-          <Link to="/chores">chores</Link>, then assign them above.
+          Need more? Add <Link to="/people">roommates</Link> and{" "}
+          <Link to="/chores">chores</Link> first.
         </p>
       ) : (
         <ul className="board">
